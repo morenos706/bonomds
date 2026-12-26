@@ -48,7 +48,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<a
           <small>{proximo ? `${proximo.tipo} · ${fmt(proximo.premio)} · ${dias === 0 ? "¡hoy!" : `en ${dias} días`}` : "No hay sorteos pendientes"}</small></div>
       </div>
 
-      <div className="grid g3" style={{ marginBottom: 18 }}>
+      <div className="grid g3 m3" style={{ marginBottom: 18 }}>
         <Link href="/bonos?estado=Pagado" className="kpi" style={{ borderTopColor: "var(--azul)" }}><span>Pagados totalmente</span><b>{cuenta("Pagado")}</b></Link>
         <Link href="/bonos?estado=Al día" className="kpi" style={{ borderTopColor: "var(--verde)" }}><span>Al día</span><b>{cuenta("Al día")}</b></Link>
         <Link href="/informes#morosos" className="kpi" style={{ borderTopColor: "var(--rojo)" }}><span>Atrasados</span><b>{cuenta("Atrasado")}</b>

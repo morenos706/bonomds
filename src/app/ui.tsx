@@ -1,7 +1,8 @@
 import { sesion } from "@/lib/session";
 import { getConfig } from "@/lib/data";
 import { logout } from "./actions";
-import Nav from "./nav";
+import Nav, { TabBar } from "./nav";
+import { InstalarApp } from "./pwa";
 
 export async function Shell({ children }: { children: React.ReactNode }) {
   const [s, cfg] = await Promise.all([sesion(), getConfig()]);
@@ -20,8 +21,10 @@ export async function Shell({ children }: { children: React.ReactNode }) {
           <span>{s.nombre} · {s.rol === "admin" ? "Administrador" : "Operador"}</span>
           <form action={logout}><button>Cerrar sesión</button></form>
         </div>
+        <div className="solo-pc" style={{ marginTop: 12 }}><InstalarApp claro /></div>
       </aside>
       <main className="main">{children}</main>
+      <TabBar admin={s.rol === "admin"} nombre={s.nombre} />
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function Recordatorios({ searchParams }: { searchParams: Pr
         <h2>{vista === "atrasados" ? "Bonos atrasados" : `Les falta pagar para jugar el ${proximo ? fecha(proximo.fecha) : "próximo sorteo"}`} ({lista.length})</h2>
         {lista.length === 0 ? <p className="vacio">{vista === "atrasados" ? "No hay bonos atrasados. 🙌" : "Todos los bonos juegan el próximo sorteo. 🙌"}</p> : (
           <table>
-            <thead><tr><th>N.º</th><th>Titular</th><th>Celular</th><th className="c">Cuotas</th><th className="r">{vista === "atrasados" ? "Debe" : "Saldo"}</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>N.º</th><th>Titular</th><th>Celular</th><th className="c m-ocultar">Cuotas</th><th className="r">{vista === "atrasados" ? "Debe" : "Saldo"}</th><th className="m-ocultar">Estado</th><th></th></tr></thead>
             <tbody>
               {lista.map((b) => {
                 const m = mensaje(tipo, b, cfg, proximo);
@@ -54,9 +54,9 @@ export default async function Recordatorios({ searchParams }: { searchParams: Pr
                     <td><Link className="mono" href={`/bonos/${b.numero}`}>{num(b.numero)}</Link></td>
                     <td>{b.titular}<br /><small style={{ color: "var(--suave)" }}>{b.vendedor}</small></td>
                     <td>{telefonoWa(b.telefono) ? b.telefono : <span className="badge b-no">{b.telefono ? "Inválido" : "Sin celular"}</span>}</td>
-                    <td className="c">{b.cuotas}/{cfg.num_cuotas}</td>
+                    <td className="c m-ocultar">{b.cuotas}/{cfg.num_cuotas}</td>
                     <td className="r"><b>{fmt(vista === "atrasados" ? b.valor_debido : b.saldo)}</b></td>
-                    <td><Estado e={b.estado} /></td>
+                    <td className="m-ocultar"><Estado e={b.estado} /></td>
                     <td className="r"><BotonWa chico oro url={m.url} texto="Enviar" /></td>
                   </tr>
                 );

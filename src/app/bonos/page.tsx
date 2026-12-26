@@ -45,18 +45,18 @@ export default async function Bonos({ searchParams }: { searchParams: Promise<an
       <div className="card tabla">
         {lista.length === 0 ? <p className="vacio">No hay bonos con ese filtro.</p> : (
           <table>
-            <thead><tr><th>N.º</th><th>Titular</th><th>Teléfono</th><th>Vendedor</th><th className="c">Cuotas</th><th className="r">Pagado</th><th className="r">Saldo</th><th>Último pago</th><th>Estado</th></tr></thead>
+            <thead><tr><th>N.º</th><th>Titular</th><th className="m-ocultar">Teléfono</th><th className="m-ocultar">Vendedor</th><th className="c">Cuotas</th><th className="r m-ocultar">Pagado</th><th className="r">Saldo</th><th className="m-ocultar">Último pago</th><th>Estado</th></tr></thead>
             <tbody>
               {lista.map((b) => (
                 <tr key={b.id}>
                   <td><Link className="mono" href={`/bonos/${b.numero}`}>{num(b.numero)}</Link></td>
                   <td><Link href={`/bonos/${b.numero}`}>{b.titular}</Link>{b.extraviado && <> <span className="badge b-oro">Extraviado</span></>}<br /><small style={{ color: "var(--suave)" }}>{b.cedula && `C.C. ${b.cedula}`}</small></td>
-                  <td>{b.telefono}</td>
-                  <td>{b.vendedor}</td>
+                  <td className="m-ocultar">{b.telefono}</td>
+                  <td className="m-ocultar">{b.vendedor}</td>
                   <td className="c">{b.cuotas}/{cfg.num_cuotas}</td>
-                  <td className="r">{fmt(b.pagado)}</td>
+                  <td className="r m-ocultar">{fmt(b.pagado)}</td>
                   <td className="r">{fmt(b.saldo)}</td>
-                  <td>{fecha(b.ultimo_pago)}</td>
+                  <td className="m-ocultar">{fecha(b.ultimo_pago)}</td>
                   <td><Estado e={b.estado} /></td>
                 </tr>
               ))}

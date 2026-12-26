@@ -43,6 +43,14 @@ Hay cuatro mensajes, y los textos se editan en **Configuración → Mensajes de 
 
 Los datos entre llaves (`{nombre}`, `{numero}`, `{saldo}`, `{fecha_sorteo}`…) se reemplazan solos. La lista completa está en el botón **Insertar dato** de cada plantilla.
 
+## Instalar en el celular
+
+El sistema funciona como una app (PWA):
+- **Android (Chrome):** abra bonomds.vercel.app, entre y toque **Más → Instalar app en el celular**. Si no aparece el botón, use el menú ⋮ de Chrome y elija **Instalar aplicación** o **Agregar a pantalla principal**.
+- **iPhone (Safari):** abra la página en **Safari**, toque **Compartir** ⬆️ y elija **Agregar a inicio**.
+
+Queda un ícono con el logo de la parroquia. La app abre a pantalla completa y tiene un menú inferior: Inicio, Bonos, **Pago** (botón dorado), WhatsApp y Más. Necesita internet para funcionar; sin conexión muestra un aviso.
+
 ## Para el año siguiente
 
 La forma más sencilla es crear una base de datos nueva (en otra rama de Neon o en otro proyecto) y apuntar `DATABASE_URL` a ella. Antes, descargue los CSV desde **Informes** como archivo histórico.

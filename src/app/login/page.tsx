@@ -1,6 +1,7 @@
 import { q1 } from "@/lib/db";
 import { getConfig } from "@/lib/data";
 import { login, crearPrimerAdmin } from "../actions";
+import { InstalarApp } from "../pwa";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <button className="btn">Ingresar</button>
           </form>
         )}
+        <div style={{ marginTop: 14 }}><InstalarApp /></div>
       </div>
     </div>
   );

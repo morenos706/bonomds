@@ -80,16 +80,16 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<an
       <div className="card tabla">
         {pagos.length === 0 ? <p className="vacio">No hay pagos entre {fecha(desde)} y {fecha(hasta)}.</p> : (
           <table>
-            <thead><tr><th>Recibo</th><th>Fecha</th><th>Bono</th><th>Titular</th><th>Medio</th><th>Registró</th><th className="r">Valor</th></tr></thead>
+            <thead><tr><th>Recibo</th><th>Fecha</th><th>Bono</th><th className="m-ocultar">Titular</th><th className="m-ocultar">Medio</th><th className="m-ocultar">Registró</th><th className="r">Valor</th></tr></thead>
             <tbody>
               {pagos.map((p: any) => (
                 <tr key={p.id} style={p.anulado ? { opacity: .45, textDecoration: "line-through" } : {}}>
                   <td><Link href={`/recibo/${p.id}`}>#{p.id}</Link></td>
                   <td>{fecha(p.fecha)}</td>
                   <td><Link className="mono" href={`/bonos/${p.numero}`}>{num(p.numero)}</Link></td>
-                  <td>{p.titular}</td>
-                  <td>{p.metodo}{p.referencia && ` · ${p.referencia}`}</td>
-                  <td>{p.usuario}</td>
+                  <td className="m-ocultar">{p.titular}</td>
+                  <td className="m-ocultar">{p.metodo}{p.referencia && ` · ${p.referencia}`}</td>
+                  <td className="m-ocultar">{p.usuario}</td>
                   <td className="r"><b>{fmt(p.valor)}</b></td>
                 </tr>
               ))}
