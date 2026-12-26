@@ -8,5 +8,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!login|_next|logo.png|favicon.ico|api/whatsapp|api/cron).*)"],
+  matcher: ["/((?!login|_next|logo.png|favicon.ico).*)"],
 };

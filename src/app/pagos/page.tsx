@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { q } from "@/lib/db";
-import { getConfig, fmt, fecha, num, hoy, valorCuota } from "@/lib/data";
+import { getConfig, getBonos, getSorteos, fmt, fecha, num, hoy, valorCuota } from "@/lib/data";
+import { mensaje } from "@/lib/mensajes";
 import { registrarPago } from "../actions";
-import { Shell, Avisos } from "../ui";
+import { Shell, Avisos, BotonWa } from "../ui";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,15 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<an
   );
   const validos = pagos.filter((p: any) => !p.anulado);
   const total = validos.reduce((a: number, p: any) => a + p.valor, 0);
+  let aviso: { url: string | null; valor: number; id: number; titular: string } | null = null;
+  if (sp.recibo) {
+    const pr = await q("SELECT * FROM pagos WHERE id=$1", [Number(sp.recibo)]);
+    if (pr[0]) {
+      const [[bo], sorteos] = await Promise.all([getBonos("WHERE b.id=$1", [pr[0].bono_id]), getSorteos()]);
+      const prox = sorteos.find((x) => x.fecha >= h) ?? null;
+      aviso = { url: mensaje("pago", bo, cfg, prox, pr[0]).url, valor: pr[0].valor, id: pr[0].id, titular: bo.titular };
+    }
+  }
   const porMetodo: Record<string, number> = {};
   validos.forEach((p: any) => (porMetodo[p.metodo] = (porMetodo[p.metodo] || 0) + p.valor));
 
@@ -27,6 +37,13 @@ export default async function Pagos({ searchParams }: { searchParams: Promise<an
       <h1>Pagos</h1>
       <p className="sub">Registre cuotas recibidas y consulte el recaudo por fechas.</p>
       <Avisos sp={searchParams} />
+      {aviso && (
+        <div className="card acciones" style={{ background: "#eef8e8", borderColor: "#cfe9bf" }}>
+          <b style={{ color: "var(--verde)" }}>¿Enviar el agradecimiento a {aviso.titular} por {fmt(aviso.valor)}?</b>
+          <BotonWa oro url={aviso.url} texto="Enviar gracias por WhatsApp" />
+          <Link className="btn sec" href={`/recibo/${aviso.id}`}>Ver / imprimir recibo</Link>
+        </div>
+      )}
 
       <div className="card" style={{ borderLeft: "4px solid var(--oro)" }}>
         <h2>Registro rápido de pago</h2>

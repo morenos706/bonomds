@@ -110,3 +110,9 @@ details summary { cursor: pointer; color: var(--azul2); font-weight: 600; }
   body { background: #fff; } .card { border: 0; padding: 0; }
   .recibo { border: 0; margin: 0; }
 }
+.btn.wa { background: #1f9d55; color: #fff; }
+.btn.wa:hover { background: #17834a; }
+.plantilla textarea { font-size: .9rem; line-height: 1.45; }
+.vars { display: flex; flex-wrap: wrap; gap: 6px; }
+.vars code { background: var(--oro-claro); color: #6b5100; padding: 2px 7px; border-radius: 6px; font-size: .8rem; cursor: help; }
+.vista { background: #e7f6dd; border-radius: 10px; padding: 10px 12px; white-space: pre-wrap; font-size: .88rem; border: 1px solid #cfe9bf; }

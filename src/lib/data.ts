@@ -4,7 +4,7 @@ export type Config = {
   parroquia: string; subtitulo: string; nombre_bono: string; anio: number;
   nit: string; direccion: string; telefono: string; cuenta: string;
   valor_bono: number; num_cuotas: number; numero_min: number; numero_max: number;
-  wa_auto: boolean; wa_dias_antes: number; wa_min_dias: number; wa_confirmar_pago: boolean;
+  msg_registro: string; msg_pago: string; msg_recordatorio: string; msg_atrasado: string;
 };
 export type Sorteo = {
   id: number; fecha: string; tipo: string; premio: number; cuotas_requeridas: number;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { q } from "@/lib/db";
 import { getBonos, getConfig, getSorteos, fmt, fecha, num, hoy, cuotasExigidas } from "@/lib/data";
 import { Shell, Avisos, Estado } from "../ui";
+import { mensaje } from "@/lib/mensajes";
 import { Imprimir } from "../nav";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +109,7 @@ export default async function Informes({ searchParams }: { searchParams: Promise
                 <tr key={b.id}>
                   <td><Link className="mono" href={`/bonos/${b.numero}`}>{num(b.numero)}</Link></td>
                   <td>{b.titular}</td>
-                  <td>{b.telefono && <a target="_blank" href={`https://wa.me/57${b.telefono.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`Hola ${b.titular.split(" ")[0]}, le saludamos de la ${cfg.parroquia}. Le recordamos que su bono N.º ${num(b.numero)} tiene ${b.cuotas_debidas} cuota(s) pendiente(s) por ${fmt(b.valor_debido)}. Póngase al día para participar en el próximo sorteo. ¡Dios le bendiga!`)}`}>{b.telefono}</a>}</td>
+                  <td>{(() => { const u = mensaje("atrasado", b, cfg, sorteos.find((x) => x.fecha >= hoy()) ?? null).url; return u ? <a target="_blank" rel="noopener noreferrer" href={u} title="Enviar mensaje de bono atrasado">{b.telefono}</a> : b.telefono; })()}</td>
                   <td>{b.vendedor}</td>
                   <td className="c">{b.cuotas}/{exig}</td>
                   <td className="r"><b>{fmt(b.valor_debido)}</b></td>

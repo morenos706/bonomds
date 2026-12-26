@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { q1 } from "@/lib/db";
-import { getBonos, getConfig, fmt, fecha, num } from "@/lib/data";
+import { getBonos, getConfig, getSorteos, fmt, fecha, num, hoy } from "@/lib/data";
+import { mensaje } from "@/lib/mensajes";
+import { BotonWa } from "../../ui";
 import { sesion } from "@/lib/session";
 import { Imprimir } from "../../nav";
 
@@ -12,7 +14,8 @@ export default async function Recibo({ params }: { params: Promise<{ id: string 
   const id = Number((await params).id);
   const p = await q1("SELECT * FROM pagos WHERE id=$1", [id]);
   if (!p) notFound();
-  const [cfg, [b]] = await Promise.all([getConfig(), getBonos("WHERE b.id=$1", [p.bono_id])]);
+  const [cfg, [b], sorteos] = await Promise.all([getConfig(), getBonos("WHERE b.id=$1", [p.bono_id]), getSorteos()]);
+  const wa = mensaje("pago", b, cfg, sorteos.find((x) => x.fecha >= hoy()) ?? null, p).url;
   return (
     <div style={{ padding: 14 }}>
       <div className="recibo">
@@ -43,6 +46,7 @@ export default async function Recibo({ params }: { params: Promise<{ id: string 
         </p>
         <div className="acciones noprint" style={{ justifyContent: "center", marginTop: 12 }}>
           <Imprimir texto="Imprimir recibo" />
+          {!p.anulado && <BotonWa oro url={wa} texto="Enviar gracias por WhatsApp" />}
           <Link className="btn sec" href={`/bonos/${b.numero}`}>Ver bono</Link>
         </div>
       </div>

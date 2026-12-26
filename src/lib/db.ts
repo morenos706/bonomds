@@ -117,6 +117,24 @@ ALTER TABLE config ADD COLUMN IF NOT EXISTS wa_auto BOOLEAN NOT NULL DEFAULT FAL
 ALTER TABLE config ADD COLUMN IF NOT EXISTS wa_dias_antes INT NOT NULL DEFAULT 5;
 ALTER TABLE config ADD COLUMN IF NOT EXISTS wa_min_dias INT NOT NULL DEFAULT 7;
 ALTER TABLE config ADD COLUMN IF NOT EXISTS wa_confirmar_pago BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE config ADD COLUMN IF NOT EXISTS msg_registro TEXT NOT NULL DEFAULT $m$Hola {nombre} 🙏, le saludamos de la {parroquia}.
+Su Bono de la Solidaridad N.º {numero} quedó registrado a su nombre.
+Valor: {valor_bono} en {num_cuotas} cuotas de {valor_cuota}.
+Abonado: {pagado} · Saldo: {saldo}.
+Recuerde estar al día para participar en los sorteos. ¡Gracias por su generosidad!$m$;
+ALTER TABLE config ADD COLUMN IF NOT EXISTS msg_pago TEXT NOT NULL DEFAULT $m$Hola {nombre} 🙏, la {parroquia} le agradece su aporte de {valor_pago} para el bono N.º {numero} (recibo N.º {recibo} del {fecha_pago}).
+Total abonado: {pagado} ({cuotas} de {num_cuotas} cuotas).
+Saldo pendiente: {saldo}.
+¡Dios le bendiga!$m$;
+ALTER TABLE config ADD COLUMN IF NOT EXISTS msg_recordatorio TEXT NOT NULL DEFAULT $m$Hola {nombre}, le saludamos de la {parroquia} 🙏.
+Le recordamos que el próximo sorteo es el {fecha_sorteo} por {premio_sorteo}.
+Su bono N.º {numero} lleva {cuotas} de {num_cuotas} cuotas pagas (saldo {saldo}).
+Para participar debe tener al menos {cuotas_sorteo} cuota(s); le faltan {falta_cuotas} por {falta_valor}.
+Puede pagar en el despacho parroquial o en la cuenta {cuenta}. ¡Gracias!$m$;
+ALTER TABLE config ADD COLUMN IF NOT EXISTS msg_atrasado TEXT NOT NULL DEFAULT $m$Hola {nombre}, le saludamos de la {parroquia}.
+Su bono N.º {numero} se encuentra atrasado: tiene {cuotas_debidas} cuota(s) pendiente(s) por {valor_debido}.
+Póngase al día para no perder la oportunidad de ganar en el sorteo del {fecha_sorteo} ({premio_sorteo}).
+Puede pagar en el despacho parroquial o en la cuenta {cuenta}. ¡Dios le bendiga!$m$;
 CREATE TABLE IF NOT EXISTS mensajes (
   id SERIAL PRIMARY KEY,
   bono_id INT REFERENCES bonos(id) ON DELETE SET NULL,

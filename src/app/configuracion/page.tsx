@@ -1,13 +1,17 @@
 import { q } from "@/lib/db";
 import { getConfig } from "@/lib/data";
 import { sesion } from "@/lib/session";
-import { guardarConfig, crearUsuario, cambiarClave, activarUsuario } from "../actions";
+import { guardarConfig, crearUsuario, cambiarClave, activarUsuario, guardarMensajes, restaurarMensaje } from "../actions";
+import { TIPOS, VARIABLES, variables } from "@/lib/mensajes";
+import { EditorPlantilla } from "./plantillas";
+import type { BonoEstado } from "@/lib/data";
 import { Shell, Avisos } from "../ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function Configuracion({ searchParams }: { searchParams: Promise<any> }) {
   const [s, cfg] = await Promise.all([sesion(), getConfig()]);
+  const enMensajes = Boolean((await searchParams).m);
   const admin = s.rol === "admin";
   const usuarios = admin ? await q("SELECT id, usuario, nombre, rol, activo FROM usuarios ORDER BY id") : [];
 
@@ -15,7 +19,7 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
     <Shell>
       <h1>{admin ? "Configuración" : "Mi cuenta"}</h1>
       <p className="sub">{admin ? "Datos de la parroquia, valores del bono y usuarios del sistema." : `Sesión de ${s.nombre}`}</p>
-      <Avisos sp={searchParams} />
+      {!enMensajes && <Avisos sp={searchParams} />}
 
       {admin && (
         <form className="card f" action={guardarConfig}>
@@ -43,6 +47,40 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
           <div><button className="btn">Guardar configuración</button></div>
         </form>
       )}
+
+      {admin && (() => {
+        const ejemploBono = { id: 0, numero: 158, titular: "María Pérez Gómez", cedula: "", telefono: "3001234567", direccion: "", email: "", vendedor: "",
+          fecha_venta: "", anulado: false, extraviado: false, extraviado_fecha: null, notas: "", pagado: 45000, ultimo_pago: null,
+          cuotas: 3, saldo: cfg.valor_bono - 45000, estado: "Atrasado", cuotas_debidas: 2, valor_debido: 30000 } as BonoEstado;
+        const ej = variables(ejemploBono, cfg, { id: 0, fecha: "2027-02-26", tipo: "Mensual", premio: 500000, cuotas_requeridas: 5,
+          numero_ganador: null, bono_ganador_id: null, ganador_habil: null, entregado: false, fecha_entrega: null, notas: "" }, { id: 42, valor: 15000, fecha: "2026-12-26" });
+        return (
+          <div id="mensajes">
+            <form action={guardarMensajes} className="f" style={{ marginBottom: 12 }}>
+              <div className="cabecera" style={{ marginBottom: 0 }}>
+                <div>
+                  <h1 style={{ fontSize: "1.25rem" }}>Mensajes de WhatsApp</h1>
+                  <p className="sub" style={{ margin: 0 }}>Textos que se abren listos en WhatsApp. Los datos entre llaves, como {"{nombre}"} o {"{saldo}"}, se reemplazan solos con los de cada bono.</p>
+                </div>
+                <button className="btn">Guardar mensajes</button>
+              </div>
+              {enMensajes && <Avisos sp={searchParams} />}
+              {TIPOS.map((t) => (
+                <EditorPlantilla key={t.campo} nombre={t.campo} titulo={t.titulo} ayuda={t.ayuda} inicial={String(cfg[t.campo] ?? "")} ejemplo={ej} variables={VARIABLES} />
+              ))}
+              <div><button className="btn">Guardar mensajes</button></div>
+            </form>
+            <details className="card">
+              <summary>Restaurar un texto sugerido</summary>
+              <div className="acciones" style={{ marginTop: 10 }}>
+                {TIPOS.map((t) => (
+                  <form key={t.campo} action={restaurarMensaje}><input type="hidden" name="campo" value={t.campo} /><button className="btn sec chico">{t.titulo}</button></form>
+                ))}
+              </div>
+            </details>
+          </div>
+        );
+      })()}
 
       {admin && (
         <div className="card tabla">

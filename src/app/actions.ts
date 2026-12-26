@@ -6,8 +6,7 @@ import { revalidatePath } from "next/cache";
 import { q, q1 } from "@/lib/db";
 import { COOKIE, firmar } from "@/lib/auth";
 import { sesion, soloAdmin } from "@/lib/session";
-import { getConfig, getBonos, getSorteos, habilParaSorteo, hoy, type Sorteo } from "@/lib/data";
-import { enviarConfirmacionPago, enviarRecordatorio, enviarLote, pendientesProximoSorteo, waConfigurado } from "@/lib/whatsapp";
+import { getConfig, habilParaSorteo, hoy, type Sorteo } from "@/lib/data";
 
 const t = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const n = (f: FormData, k: string) => Number(String(f.get(k) ?? "").replace(/[^\d-]/g, "")) || 0;
@@ -57,11 +56,10 @@ export async function crearBono(f: FormData) {
   const abono = n(f, "pago_inicial");
   if (abono > 0) {
     await q("INSERT INTO pagos (bono_id, fecha, valor, metodo, usuario) VALUES ($1,$2,$3,$4,$5)", [b.id, t(f, "fecha_venta") || hoy(), abono, t(f, "metodo") || "Efectivo", s.nombre]);
-    await enviarConfirmacionPago(b.id, abono, s.nombre);
   }
   await log(s.nombre, `Registró bono ${numero} a ${t(f, "titular")}`);
   revalidatePath("/");
-  ok(`/bonos/${numero}`, "Bono registrado.");
+  ok(`/bonos/${numero}?nuevo=1`, "Bono registrado.");
 }
 
 export async function editarBono(f: FormData) {
@@ -119,9 +117,8 @@ export async function registrarPago(f: FormData) {
     [b.id, t(f, "fecha") || hoy(), valor, t(f, "metodo") || "Efectivo", t(f, "referencia"), t(f, "notas"), s.nombre]
   );
   await log(s.nombre, `Pago de $${valor.toLocaleString("es-CO")} al bono ${numero}`);
-  await enviarConfirmacionPago(b.id, valor, s.nombre);
   revalidatePath("/");
-  ok(volver, `Pago registrado (recibo N.º ${p.id}).`);
+  ok(`${volver}${volver.includes("?") ? "&" : "?"}recibo=${p.id}`, `Pago registrado (recibo N.º ${p.id}).`);
 }
 
 export async function anularPago(f: FormData) {
@@ -225,38 +222,21 @@ export async function activarUsuario(f: FormData) {
   ok("/configuracion", "Usuario actualizado.");
 }
 
-/* ---------- WhatsApp ---------- */
-export async function guardarConfigWhatsapp(f: FormData) {
+/* ---------- Plantillas de WhatsApp (manual) ---------- */
+export async function guardarMensajes(f: FormData) {
   const s = await soloAdmin();
-  await q("UPDATE config SET wa_auto=$1, wa_dias_antes=$2, wa_min_dias=$3, wa_confirmar_pago=$4 WHERE id=1", [
-    f.get("wa_auto") === "on", Math.max(0, n(f, "wa_dias_antes")), Math.max(1, n(f, "wa_min_dias")), f.get("wa_confirmar_pago") === "on",
+  await q("UPDATE config SET msg_registro=$1, msg_pago=$2, msg_recordatorio=$3, msg_atrasado=$4 WHERE id=1", [
+    t(f, "msg_registro"), t(f, "msg_pago"), t(f, "msg_recordatorio"), t(f, "msg_atrasado"),
   ]);
-  await log(s.nombre, "Actualizó la configuración de WhatsApp");
-  ok("/recordatorios", "Configuración de WhatsApp guardada.");
+  await log(s.nombre, "Actualizó las plantillas de mensajes de WhatsApp");
+  redirect(`/configuracion?m=1&ok=${encodeURIComponent("Plantillas de mensajes guardadas.")}#mensajes`);
 }
 
-export async function enviarRecordatorioBono(f: FormData) {
-  const s = await sesion();
-  const numero = n(f, "numero");
-  const volver = `/bonos/${numero}`;
-  if (!waConfigurado()) err(volver, "WhatsApp no está configurado. Vea la sección Recordatorios.");
-  const [cfg, sorteos, [b]] = await Promise.all([getConfig(), getSorteos(), getBonos("WHERE b.numero=$1", [numero])]);
-  const sorteo = sorteos.find((x) => x.fecha >= hoy());
-  if (!b || !sorteo) err(volver, "No hay un próximo sorteo para recordar.");
-  const r = await enviarRecordatorio(b, sorteo!, cfg, s.nombre);
-  await log(s.nombre, `Recordatorio WhatsApp al bono ${numero}: ${r.ok ? "enviado" : "falló"}`);
-  r.ok ? ok(volver, "Recordatorio enviado por WhatsApp.") : err(volver, `No se pudo enviar: ${r.error}`);
-}
-
-export async function enviarRecordatoriosSeleccionados(f: FormData) {
+export async function restaurarMensaje(f: FormData) {
   const s = await soloAdmin();
-  if (!waConfigurado()) err("/recordatorios", "WhatsApp no está configurado.");
-  const ids = new Set(f.getAll("bono").map((x) => Number(x)));
-  if (ids.size === 0) err("/recordatorios", "Seleccione al menos un bono.");
-  const { cfg, sorteo, lista } = await pendientesProximoSorteo();
-  if (!sorteo) err("/recordatorios", "No hay un próximo sorteo.");
-  const elegidos = lista.filter((b) => ids.has(b.id));
-  const r = await enviarLote(elegidos, (b) => enviarRecordatorio(b, sorteo!, cfg, s.nombre));
-  await log(s.nombre, `Envió ${r.ok} recordatorios por WhatsApp (${r.fallo} fallidos)`);
-  (r.fallo ? err : ok)("/recordatorios", `Enviados: ${r.ok}. Fallidos: ${r.fallo}${r.fallo ? " (vea el detalle en el historial)" : ""}.`);
+  const campo = t(f, "campo");
+  if (!["msg_registro", "msg_pago", "msg_recordatorio", "msg_atrasado"].includes(campo)) err("/configuracion", "Plantilla no válida.");
+  await q(`UPDATE config SET ${campo} = DEFAULT WHERE id=1`);
+  await log(s.nombre, `Restauró el texto sugerido de ${campo}`);
+  redirect(`/configuracion?m=1&ok=${encodeURIComponent("Se restauró el texto sugerido.")}#mensajes`);
 }

@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { q } from "@/lib/db";
 import { getBonos, getConfig, getSorteos, habilParaSorteo, fmt, fecha, num, hoy, valorCuota } from "@/lib/data";
 import { sesion } from "@/lib/session";
-import { enviarRecordatorioBono, editarBono, registrarPago, anularPago, marcarExtraviado, anularBono, eliminarBono } from "../../actions";
-import { Shell, Avisos, Estado } from "../../ui";
+import { editarBono, registrarPago, anularPago, marcarExtraviado, anularBono, eliminarBono } from "../../actions";
+import { Shell, Avisos, Estado, BotonWa } from "../../ui";
+import { mensaje } from "@/lib/mensajes";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,11 @@ export default async function Bono({ params, searchParams }: { params: Promise<{
   const elegibilidad = await Promise.all(sorteos.map(async (so) => ({ so, ...(await habilParaSorteo(b.id, so, cfg)) })));
   const vc = valorCuota(cfg);
   const yo = `/bonos/${numero}`;
+  const sp = await searchParams;
+  const proximo = sorteos.find((x) => x.fecha >= h) ?? null;
+  const msg = (tipo: "registro" | "recordatorio" | "atrasado") => mensaje(tipo, b, cfg, proximo);
+  const msgPago = (p: any) => mensaje("pago", b, cfg, proximo, p);
+  const reciboNuevo = sp.recibo ? pagos.find((p: any) => p.id === Number(sp.recibo)) : null;
 
   return (
     <Shell>
@@ -27,14 +33,31 @@ export default async function Bono({ params, searchParams }: { params: Promise<{
           <p className="sub">{b.titular}{b.cedula && ` · C.C. ${b.cedula}`}{b.telefono && ` · ${b.telefono}`}</p>
         </div>
         <div className="acciones">
-          {b.telefono && <a className="btn sec" target="_blank" title="Abre WhatsApp en este equipo" href={`https://wa.me/57${b.telefono.replace(/\D/g, "").slice(-10)}?text=${encodeURIComponent(`Hola ${b.titular.split(" ")[0]}, le saludamos de la ${cfg.parroquia}. Su bono N.º ${num(b.numero)} lleva ${fmt(b.pagado)} abonados (${b.cuotas} de ${cfg.num_cuotas} cuotas). Saldo pendiente: ${fmt(b.saldo)}. ¡Dios le bendiga!`)}`}>WhatsApp manual</a>}
-          {b.telefono && !b.anulado && b.saldo > 0 && (
-            <form action={enviarRecordatorioBono}><input type="hidden" name="numero" value={b.numero} /><button className="btn oro">Enviar recordatorio (API)</button></form>
-          )}
           <Link className="btn sec" href="/bonos">← Volver</Link>
         </div>
       </div>
       <Avisos sp={searchParams} />
+      {(sp.nuevo || reciboNuevo) && (
+        <div className="card acciones" style={{ background: "#eef8e8", borderColor: "#cfe9bf" }}>
+          <b style={{ color: "var(--verde)" }}>{reciboNuevo ? `¿Enviar el agradecimiento del pago de ${fmt(reciboNuevo.valor)}?` : "¿Avisarle al titular que su bono quedó registrado?"}</b>
+          {reciboNuevo ? <BotonWa oro url={msgPago(reciboNuevo).url} texto="Enviar gracias por WhatsApp" /> : <BotonWa oro url={msg("registro").url} texto="Enviar mensaje de registro" />}
+          {reciboNuevo && <Link className="btn sec" href={`/recibo/${reciboNuevo.id}`}>Ver recibo</Link>}
+        </div>
+      )}
+
+      {!b.anulado && (
+        <div className="card">
+          <h2>Mensajes por WhatsApp</h2>
+          <div className="acciones">
+            <BotonWa url={msg("registro").url} texto="Bono registrado" />
+            {b.saldo > 0 && <BotonWa url={msg("recordatorio").url} texto="Recordatorio de pago" />}
+            {b.estado === "Atrasado" && <BotonWa oro url={msg("atrasado").url} texto="Bono atrasado" />}
+            {pagos.filter((p: any) => !p.anulado).slice(-1).map((p: any) => <BotonWa key={p.id} url={msgPago(p).url} texto={`Gracias por pago de ${fmt(p.valor)}`} />)}
+          </div>
+          {!b.telefono && <p style={{ color: "var(--rojo)", fontSize: ".85rem", margin: "8px 0 0" }}>Agregue el celular del titular (en “Editar datos”) para poder enviar mensajes.</p>}
+          <p style={{ color: "var(--suave)", fontSize: ".8rem", margin: "8px 0 0" }}>Se abre WhatsApp con el mensaje escrito; usted revisa y pulsa enviar. Los textos se cambian en Configuración.</p>
+        </div>
+      )}
 
       <div className="grid g3" style={{ marginBottom: 18 }}>
         <div className="kpi"><span>Pagado</span><b>{fmt(b.pagado)}</b>
@@ -73,7 +96,7 @@ export default async function Bono({ params, searchParams }: { params: Promise<{
               <tbody>
                 {pagos.map((p: any) => (
                   <tr key={p.id} style={p.anulado ? { opacity: .5 } : {}}>
-                    <td><Link href={`/recibo/${p.id}`}>#{p.id}</Link></td>
+                    <td><Link href={`/recibo/${p.id}`}>#{p.id}</Link>{!p.anulado && msgPago(p).url && <> · <a href={msgPago(p).url!} target="_blank" rel="noopener noreferrer" title="Enviar gracias por WhatsApp">WA</a></>}</td>
                     <td>{fecha(p.fecha)}<br /><small style={{ color: "var(--suave)" }}>{p.usuario}</small></td>
                     <td>{p.metodo}{p.referencia && <><br /><small>{p.referencia}</small></>}</td>
                     <td className="r" style={p.anulado ? { textDecoration: "line-through" } : {}}>{fmt(p.valor)}</td>
