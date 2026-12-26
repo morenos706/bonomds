@@ -6,7 +6,17 @@ types.setTypeParser(1082, (v: string) => v);
 types.setTypeParser(20, (v: string) => Number(v));
 types.setTypeParser(1700, (v: string) => Number(v));
 
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+// Acepta DATABASE_URL, POSTGRES_URL o cualquier variable con prefijo que cree la integración de Neon (p. ej. STORAGE_URL)
+function buscarUrl(): string {
+  const e = process.env;
+  const directas = [e.DATABASE_URL, e.POSTGRES_URL, e.NEON_DATABASE_URL];
+  for (const v of directas) if (v && /^postgres(ql)?:\/\//.test(v)) return v;
+  const claves = Object.keys(e).filter((k) => /(DATABASE_URL|POSTGRES_URL|_URL)$/.test(k) && !/UNPOOLED|NON_POOLING|NO_SSL/.test(k));
+  for (const k of claves) { const v = e[k]; if (v && /^postgres(ql)?:\/\//.test(v)) return v; }
+  for (const v of Object.values(e)) if (v && /^postgres(ql)?:\/\//.test(v)) return v;
+  return "";
+}
+const url = buscarUrl();
 
 declare global {
   // eslint-disable-next-line no-var
@@ -16,7 +26,7 @@ declare global {
 }
 
 function pool(): Pool {
-  if (!url) throw new Error("Falta la variable DATABASE_URL (conexión a PostgreSQL).");
+  if (!url) throw new Error("No se encontró la conexión a PostgreSQL. Cree la base de datos Neon en Vercel (Almacenamiento), conéctela al proyecto y vuelva a desplegar.");
   if (!global.__pool) {
     const local = /localhost|127\.0\.0\.1/.test(url);
     global.__pool = new Pool({
